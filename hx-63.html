@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HX-63 cipher game</title>
+<meta name="description" content="Send secret messages with a simplified HX-63 cipher machine, then crack three intercepted ones.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/700.css">
+<style>
+  :root { --ink: #17456b; --sky: #e6f4f8; --sea: #8fcdd6; --deep: #2f86a8; --buoy: #ffd04a; --coral: #f2745a; --edge: clamp(1.25rem, 5vw, 4.5rem); }
+  * { box-sizing: border-box; margin: 0; }
+  html { color-scheme: light; background: #fff; }
+  body { color: var(--ink); font: 400 1.25rem/1.5 "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif; overflow-wrap: break-word; }
+  a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .top { background: var(--sky); padding: 1.5rem var(--edge) 2.5rem; }
+  h1 { margin-top: 2rem; font-size: clamp(2.5rem, 5.6vw, 4.25rem); font-weight: 400; line-height: 1.08; letter-spacing: -.015em; }
+  .top p { max-width: 58ch; margin-top: .75rem; }
+  main { max-width: 84rem; padding: 2.5rem var(--edge) 4rem; }
+  h2 { font-size: 1.75rem; line-height: 1.2; }
+  button { padding: .5rem 1.1rem; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+  button:hover, button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  input[type="range"] { accent-color: var(--deep); }
+  .tabs { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 2rem; }
+  .rotors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 1.5rem 0; }
+  @media (min-width: 50rem) { .rotors { grid-template-columns: repeat(9, 1fr); } }
+  .rotor { padding: .6rem .6rem .8rem; background: var(--sky); text-align: center; }
+  .rotor.free { background: var(--buoy); }
+  .rotor label { display: block; font-size: 1rem; }
+  .rotor output { display: block; font-size: 2.25rem; font-weight: 700; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; }
+  .rotor input { display: block; width: 100%; margin: 0; height: 1.75rem; }
+  .messages { display: grid; gap: 1.5rem clamp(1.25rem, 3vw, 2.5rem); }
+  @media (min-width: 50rem) { .messages { grid-template-columns: 1fr 1fr; } }
+  .messages label, .messages h3 { display: block; font-size: 1.25rem; font-weight: 700; }
+  textarea, .paper { display: block; width: 100%; min-height: 5.5rem; margin-top: .4rem; padding: .75rem .9rem; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: 700 1.5rem/1.4 "Alegreya Sans", sans-serif; letter-spacing: .06em; }
+  .paper { border-color: var(--sea); background: var(--sky); }
+  .paper.done { background: var(--buoy); border-color: var(--buoy); }
+  .buttons { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+  #game > p { max-width: 60ch; margin-top: .5rem; }
+  .path { margin-top: 3rem; }
+  .path svg { display: block; width: 100%; height: auto; margin-top: 1rem; }
+  .path p { max-width: 65ch; margin-top: .5rem; }
+  article { max-width: 65ch; }
+  article p + p, article ol + p { margin-top: 1.1rem; }
+  article h2 { margin-top: 2.5rem; margin-bottom: .6rem; }
+  article ol { margin-top: .9rem; padding-left: 1.5rem; }
+  article li + li { margin-top: .6rem; }
+  #simulation { margin-top: 3.5rem; padding-top: 2.5rem; border-top: 2px solid var(--sea); margin-bottom: 1.25rem; font-size: 2.25rem; }
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="index.html">Back to projects</a>
+  <h1>HX-63 cipher game</h1>
+  <p><a href="#simulation">Skip to the simulation</a></p>
+</div>
+<main>
+  <article>
+    <p>For a long time I was always fascinated about sending secret messages. We used to write messages in invisible ink using the pens we got at the book fair, pass them to one another, and then use the blue light on the back of the pen, we could see what our friends had to see, and it was our “secret”. We decoded the “secret” messages of other people when we didn’t have our pens by holding them under a certain angle under the light since it reflected differently than paper.</p>
+    <p>We read other spy books that involved using lemon juice and heating paper but we just burned the paper every time. It wasn’t until I joined the miniatures club (where we built battleships) in middle school and learned about captain lieutenant <a href="https://www.google.com/search?kgmid=%2Fm%2F04jjz2h&amp;q=captain+who+swam+back+to+submarine+to+rescue+enigma+kapit%C3%A4nleutnant+fritz-julius+lemp">Kapitänleutnant Fritz-Julius Lemp</a> who swam back to his submarine to rescue the enigma. I was excited by this and learned more about how Turing and his team worked to crack the enigma.</p>
+    <p>Today we are far beyond the rotor age, but I came across the article: <a href="https://spectrum.ieee.org/the-scandalous-history-of-the-last-rotor-cipher-machine">The Scandalous History of the Last Rotor Cipher Machine</a> in one of the IEEE magazines my father had at home, and decided I would make a small code-based implementation since it would be very difficult to get my hands on one to repair.</p>
+
+    <h2>How it works</h2>
+    <p>The HX-63 is kind of like a much bigger Enigma. Both of them swap each letter for another one by sending electricity through a row of spinning wheels called rotors. The Enigma usually had three rotors with 26 contacts each, and the HX-63 has nine rotors with 41 contacts each.</p>
+    <p>Here is what happens in my version when you type one letter:</p>
+    <ol>
+      <li>The rotors turn. The first one always moves, and each of the others only moves if a pin on the rotor before it says so, so the pattern is hard to guess.</li>
+      <li>The letter goes in at one of the 41 contacts and passes through all nine rotors. Every rotor has its own mixed up wiring, so the signal comes out in a different spot each time.</li>
+      <li>If it comes out on one of the 26 contacts that stand for a letter, that’s your coded letter and you’re done.</li>
+      <li>If it comes out on one of the other 15, it gets sent back to the start and goes through all nine rotors again. This is called reinjection, and it’s my favorite part. Some letters go through once and some go through a few times, and you can’t tell which from the outside.</li>
+    </ol>
+    <p>Since the rotors move every time, typing the same letter twice usually gives you two different letters. To decode a message you set the rotors to the same starting numbers and run everything backwards. If even one rotor is off by one, you just get nonsense.</p>
+    <p>I did simplify a few things. The real machine let you pick nine rotors out of a set of 12 and had an extra bank of 41 switches that scrambled things even more. I left those out, and I made up the wiring and the pins, so this won’t decode real HX-63 messages. Please don’t use it for actual secrets either.</p>
+  </article>
+
+  <h2 id="simulation">Try it yourself</h2>
+  <div class="tabs">
+    <button type="button" id="tab-send" aria-pressed="true">Send a message</button>
+    <button type="button" id="tab-game" aria-pressed="false">Crack a message</button>
+  </div>
+
+  <div id="game" hidden>
+    <h2 id="round-title"></h2>
+    <p id="round-text"></p>
+  </div>
+
+  <div class="rotors" id="rotors" role="group" aria-label="Rotor starting positions"></div>
+
+  <div class="messages">
+    <div>
+      <label for="text" id="text-label">Your message</label>
+      <textarea id="text" maxlength="200" spellcheck="false" autocapitalize="characters">MEET ME AT THE DOCK</textarea>
+    </div>
+    <div>
+      <h3 id="out-label">Coded message</h3>
+      <div class="paper" id="out" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="buttons" id="send-buttons">
+    <button type="button" id="swap">Decode this message</button>
+    <button type="button" id="spin">Spin the rotors</button>
+  </div>
+  <div class="buttons" id="game-buttons" hidden>
+    <button type="button" id="next" hidden>Next message</button>
+    <button type="button" id="reset">Reset rotors</button>
+    <button type="button" id="answer">Show the answer</button>
+  </div>
+
+  <section class="path">
+    <h2>Follow the last letter</h2>
+    <p id="path-text"></p>
+    <svg id="path" viewBox="0 0 1000 440" aria-hidden="true"></svg>
+  </section>
+
+</main>
+<script>
+  const $ = (s) => document.querySelector(s);
+  const SIZE = 41, LETTERS = 26, COUNT = 9;
+
+  /* ---------- The machine ---------- */
+  /* A small repeatable random generator, so everyone gets the same wiring */
+  let seed = 1963;
+  const random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const wiring = [], reverse = [], pins = [];
+  for (let i = 0; i < COUNT; i++) {
+    const w = Array.from({ length: SIZE }, (_, k) => k);
+    for (let k = SIZE - 1; k > 0; k--) { const j = Math.floor(random() * (k + 1)); [w[k], w[j]] = [w[j], w[k]]; }
+    const back = [];
+    w.forEach((to, from) => (back[to] = from));
+    wiring.push(w);
+    reverse.push(back);
+    pins.push(Array.from({ length: SIZE }, () => random() < 0.5));
+  }
+  /* The first rotor always moves. Each other rotor moves when a pin on its neighbor says so. */
+  const step = (pos) => pos.map((p, i) => (i === 0 || pins[i - 1][pos[i - 1]] ? (p + 1) % SIZE : p));
+
+  /* Send one letter through. Contacts 26 to 40 loop back for another trip. */
+  function pass(contact, pos, decode) {
+    const trips = [];
+    do {
+      const trip = [contact];
+      for (let k = 0; k < COUNT; k++) {
+        const i = decode ? COUNT - 1 - k : k;
+        contact = ((decode ? reverse : wiring)[i][(contact + pos[i]) % SIZE] - pos[i] + SIZE) % SIZE;
+        trip.push(contact);
+      }
+      trips.push(trip);
+    } while (contact >= LETTERS);
+    return { contact, trips };
+  }
+  function run(text, start, decode) {
+    let pos = [...start], out = "", last = null;
+    for (const ch of text.toUpperCase()) {
+      const c = ch.charCodeAt(0) - 65;
+      if (c < 0 || c >= LETTERS) { out += ch; continue; }
+      pos = step(pos);
+      const { contact, trips } = pass(c, pos, decode);
+      const to = String.fromCharCode(65 + contact);
+      last = { from: ch, to, trips };
+      out += to;
+    }
+    return { out, last };
+  }
+
+  /* ---------- The three messages to crack ---------- */
+  const ROUNDS = [
+    { plain: "THE TIDE TURNS AT NOON", key: [4, 19, 33, 8, 27, 12, 40, 6, 21], start: [4, 19, 33, 8, 0, 12, 40, 6, 21], free: [4],
+      title: "Message 1: one missing number", text: "You have the settings for eight rotors, but the fifth is smudged. Turn it until the message makes sense." },
+    { plain: "SAIL PAST THE LIGHTHOUSE", key: [11, 2, 38, 25, 16, 30, 7, 22, 35], start: [11, 0, 38, 25, 16, 30, 0, 22, 35], free: [1, 6],
+      title: "Message 2: two missing numbers", text: "The second and seventh rotors are missing. A note in the margin says their numbers add up to 9." },
+    { plain: "FAIR WINDS AND CALM SEAS", key: [29, 14, 5, 36, 10, 23, 18, 31, 3], start: [29, 14, 5, 36, 10, 17, 18, 31, 3], free: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      title: "Message 3: one wrong number", text: "Every rotor is set, but exactly one of them is wrong. Nobody knows which, though it’s off by no more than 6." }
+  ];
+  for (const r of ROUNDS) r.coded = run(r.plain, r.key, false).out;
+
+  /* ---------- The page ---------- */
+  const freshStart = [7, 22, 13, 31, 4, 18, 26, 9, 38];
+  let positions = [...freshStart], sending = { positions: [...freshStart], text: $("#text").value }, decoding = false, round = -1;
+  const inputs = [];
+  for (let i = 0; i < COUNT; i++) {
+    const box = document.createElement("div");
+    box.className = "rotor";
+    box.innerHTML = `<label for="r${i}">Rotor ${i + 1}</label><output for="r${i}"></output><input type="range" id="r${i}" min="0" max="${SIZE - 1}">`;
+    const input = box.querySelector("input");
+    input.addEventListener("input", () => { positions[i] = +input.value; update(); });
+    inputs.push(input);
+    $("#rotors").append(box);
+  }
+
+  function update() {
+    const game = round >= 0, r = ROUNDS[round];
+    inputs.forEach((input, i) => {
+      input.value = positions[i];
+      input.previousElementSibling.textContent = positions[i];
+    });
+    const result = run($("#text").value, positions, game || decoding);
+    $("#out").textContent = result.out || " ";
+    const won = game && result.out === r.plain;
+    $("#out").classList.toggle("done", won);
+    if (game) {
+      inputs.forEach((input, i) => {
+        const free = r.free.includes(i) && !won;
+        input.disabled = !free;
+        input.parentElement.classList.toggle("free", free && r.free.length < COUNT);
+      });
+      const finished = won && round === ROUNDS.length - 1;
+      $("#out-label").textContent = won ? (finished ? "You cracked all three" : "You cracked it") : "What it says so far";
+      $("#next").hidden = !won;
+      $("#next").textContent = finished ? "Start over" : "Next message";
+      $("#answer").hidden = won;
+      $("#reset").hidden = won;
+    }
+    drawPath(result.last, game || decoding);
+  }
+
+  function drawPath(last, decode) {
+    if (!last) { $("#path").innerHTML = ""; $("#path-text").textContent = "Type a letter to see the route it takes."; return; }
+    const n = last.trips.length;
+    $("#path-text").textContent = `${last.from} went through the rotors ${n === 1 ? "once" : n === 2 ? "twice" : n + " times"} and came out as ${last.to}. The shaded strip marks the 15 contacts that loop back.`;
+    const x = (k) => 80 + (decode ? COUNT - k : k) * (840 / COUNT), y = (c) => 20 + c * 10;
+    let out = `<rect x="80" y="${y(25.5)}" width="840" height="150" fill="#d3ecf1"/>`;
+    for (let i = 0; i <= COUNT; i++) for (let c = 0; c < SIZE; c++) out += `<circle cx="${x(i)}" cy="${y(c)}" r="2" fill="#8fcdd6"/>`;
+    last.trips.forEach((trip, t) => {
+      const end = t === n - 1;
+      out += `<path d="M${trip.map((c, k) => `${x(k).toFixed(1)} ${y(c)}`).join("L")}" fill="none" stroke="${end ? "#f2745a" : "#17456b"}" stroke-width="${end ? 5 : 3}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    });
+    const letter = (ch, k, c) => {
+      const left = x(k) < 500;
+      return `<text x="${left ? 60 : 940}" y="${y(c) + 14}" text-anchor="${left ? "end" : "start"}" font-size="44" font-weight="700" fill="#17456b">${ch}</text>`;
+    };
+    out += letter(last.from, 0, last.trips[0][0]) + letter(last.to, COUNT, last.trips[n - 1][COUNT]);
+    $("#path").innerHTML = out;
+  }
+
+  function showSend() {
+    round = -1;
+    positions = [...sending.positions];
+    $("#text").value = sending.text;
+    inputs.forEach((input) => { input.disabled = false; input.parentElement.classList.remove("free"); });
+    labels();
+    update();
+  }
+  function showRound(i) {
+    round = i;
+    const r = ROUNDS[i];
+    positions = [...r.start];
+    $("#text").value = r.coded;
+    $("#round-title").textContent = r.title;
+    $("#round-text").textContent = r.text;
+    labels();
+    update();
+  }
+  function labels() {
+    const game = round >= 0;
+    $("#game").hidden = $("#game-buttons").hidden = !game;
+    $("#send-buttons").hidden = game;
+    $("#text").readOnly = game;
+    $("#tab-send").setAttribute("aria-pressed", !game);
+    $("#tab-game").setAttribute("aria-pressed", game);
+    $("#text-label").textContent = game ? "Intercepted message" : decoding ? "Coded message" : "Your message";
+    if (!game) $("#out-label").textContent = decoding ? "Decoded message" : "Coded message";
+    $("#swap").textContent = decoding ? "Write a new message" : "Decode this message";
+  }
+  $("#tab-send").addEventListener("click", () => { if (round >= 0) showSend(); });
+  $("#tab-game").addEventListener("click", () => {
+    if (round >= 0) return;
+    sending = { positions: [...positions], text: $("#text").value };
+    showRound(0);
+  });
+  $("#text").addEventListener("input", update);
+  $("#swap").addEventListener("click", () => {
+    $("#text").value = $("#out").textContent.trim();
+    decoding = !decoding;
+    labels();
+    update();
+  });
+  $("#spin").addEventListener("click", () => { positions = positions.map(() => Math.floor(Math.random() * SIZE)); update(); });
+  $("#next").addEventListener("click", () => showRound((round + 1) % ROUNDS.length));
+  $("#reset").addEventListener("click", () => showRound(round));
+  $("#answer").addEventListener("click", () => { positions = [...ROUNDS[round].key]; update(); });
+  update();
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic squares</title>
+<meta name="description" content="Make a magic square of any size from 3 to 12.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/700.css">
+<style>
+  :root { --ink: #17456b; --sky: #e6f4f8; --sea: #8fcdd6; --deep: #2f86a8; --buoy: #ffd04a; --coral: #f2745a; --edge: clamp(1.25rem, 5vw, 4.5rem); }
+  * { box-sizing: border-box; margin: 0; }
+  html { color-scheme: light; background: #fff; }
+  body { color: var(--ink); font: 400 1.25rem/1.5 "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif; overflow-wrap: break-word; }
+  a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .top { background: var(--sky); padding: 1.5rem var(--edge) 2.5rem; }
+  h1 { margin-top: 2rem; font-size: clamp(2.5rem, 5.6vw, 4.25rem); font-weight: 400; line-height: 1.08; letter-spacing: -.015em; }
+  .top p { max-width: 58ch; margin-top: .75rem; }
+  main { max-width: 84rem; padding: 2.5rem var(--edge) 4rem; }
+  h2 { font-size: 1.75rem; line-height: 1.2; }
+  button { padding: .5rem 1.1rem; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+  button:hover, button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  input[type="range"] { accent-color: var(--deep); }
+  .layout { display: grid; gap: 2rem clamp(2rem, 5vw, 5rem); align-items: start; }
+  @media (min-width: 58rem) { .layout { grid-template-columns: minmax(0, 38rem) minmax(0, 24rem); } }
+  #square { display: grid; gap: 3px; width: 100%; aspect-ratio: 1; font-variant-numeric: lining-nums tabular-nums; }
+  #square button { display: grid; place-items: center; min-width: 0; padding: 0; border: 0; font-size: var(--size); line-height: 1; }
+  #square button.lit { background: var(--buoy) !important; color: var(--ink) !important; font-weight: 700; }
+  label { display: block; font-weight: 700; }
+  label + input { width: 100%; margin: .5rem 0 1.5rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .panel h2 { margin-top: 2.25rem; }
+  .panel h2 + p { margin-top: .5rem; }
+  #sums { min-height: 4.5em; }
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="index.html">Back to projects</a>
+  <h1>Magic squares</h1>
+  <p>Every row, every column and both diagonals add up to the same number. Pick a size to make one.</p>
+</div>
+<main class="layout">
+  <div id="square" role="group" aria-label="Magic square"></div>
+  <div class="panel">
+    <label for="n">Size: <span id="n-text"></span></label>
+    <input type="range" id="n" min="3" max="12" value="4">
+    <div class="buttons">
+      <button type="button" id="shuffle">Turn or flip it</button>
+      <button type="button" id="copy">Copy numbers</button>
+    </div>
+    <h2>The magic number is <span id="magic"></span></h2>
+    <p id="sums" aria-live="polite"></p>
+    <h2>How it’s made</h2>
+    <p id="how"></p>
+  </div>
+</main>
+<script>
+  const $ = (s) => document.querySelector(s);
+
+  /* Odd sizes: step up and right each time, or drop down one if that spot is taken */
+  function odd(n) {
+    const g = Array.from({ length: n }, () => Array(n).fill(0));
+    let r = 0, c = (n - 1) / 2;
+    for (let k = 1; k <= n * n; k++) {
+      g[r][c] = k;
+      const r2 = (r + n - 1) % n, c2 = (c + 1) % n;
+      if (g[r2][c2]) r = (r + 1) % n;
+      else { r = r2; c = c2; }
+    }
+    return g;
+  }
+  /* Sizes 4, 8, 12: count in order, then reverse the numbers on the diagonals of each 4 by 4 block */
+  function byFour(n) {
+    return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => {
+      const k = r * n + c + 1;
+      return r % 4 === c % 4 || (r % 4) + (c % 4) === 3 ? n * n + 1 - k : k;
+    }));
+  }
+  /* Sizes 6, 10: build four odd squares, then swap some columns between top and bottom */
+  function byTwo(n) {
+    const m = n / 2, k = (n - 2) / 4, a = odd(m), q = m * m;
+    const g = Array.from({ length: n }, () => Array(n));
+    for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) {
+      g[r][c] = a[r][c];
+      g[r + m][c + m] = a[r][c] + q;
+      g[r][c + m] = a[r][c] + 2 * q;
+      g[r + m][c] = a[r][c] + 3 * q;
+    }
+    for (let r = 0; r < m; r++) for (let c = 0; c < n; c++) {
+      const shift = r === (m - 1) / 2 ? 1 : 0;
+      if ((c >= shift && c < k + shift) || c > n - k) [g[r][c], g[r + m][c]] = [g[r + m][c], g[r][c]];
+    }
+    return g;
+  }
+  const make = (n) => (n % 2 ? odd(n) : n % 4 ? byTwo(n) : byFour(n));
+
+  let grid, picked = null;
+  const mix = (t) => [238, 248, 250].map((v, i) => Math.round(v + ([112, 188, 206][i] - v) * t));
+
+  function draw() {
+    const n = grid.length, box = $("#square");
+    box.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    box.style.setProperty("--size", `clamp(.7rem, ${(38 / n).toFixed(1)}vw, ${Math.min(3.5, 17 / n).toFixed(2)}rem)`);
+    box.replaceChildren(...grid.flatMap((row, r) => row.map((v, c) => {
+      const b = document.createElement("button"), t = (v - 1) / (n * n - 1);
+      b.type = "button";
+      b.textContent = v;
+      b.style.background = `rgb(${mix(t)})`;
+      b.style.color = "var(--ink)";
+      b.onclick = () => { picked = picked && picked[0] === r && picked[1] === c ? null : [r, c]; light(); };
+      return b;
+    })));
+    $("#n-text").textContent = `${n} by ${n}`;
+    $("#magic").textContent = (n * (n * n + 1)) / 2;
+    $("#how").textContent = n % 2 ? "Start with 1 in the middle of the top row. Keep moving up and to the right, wrapping around the edges. When a spot is taken, drop down one instead."
+      : n % 4 ? `Build four ${n / 2} by ${n / 2} magic squares, one per corner, then swap a few columns between the top and bottom halves to even out the totals.`
+      : "Fill the grid in counting order. Then, in each 4 by 4 block, replace the numbers on both diagonals with their opposites, so the smallest trades with the largest.";
+    light();
+  }
+  function light() {
+    const n = grid.length, cells = $("#square").children;
+    for (let i = 0; i < cells.length; i++) {
+      const r = Math.floor(i / n), c = i % n;
+      const lit = !!picked && (r === picked[0] || c === picked[1]);
+      cells[i].classList.toggle("lit", lit);
+    }
+    if (!picked) { $("#sums").textContent = "Select any number to check its row and column."; return; }
+    const total = (list) => list.reduce((a, b) => a + b, 0);
+    const row = grid[picked[0]], col = grid.map((x) => x[picked[1]]);
+    $("#sums").textContent = `Row: ${row.join(" + ")} = ${total(row)}. Column: ${col.join(" + ")} = ${total(col)}.`;
+  }
+  function turn() {
+    const flip = Math.random() < 0.5, before = grid.join();
+    do {
+      grid = grid[0].map((_, c) => grid.map((row) => row[c]).reverse());
+      if (flip) grid = grid.map((row) => [...row].reverse());
+    } while (grid.join() === before);
+    picked = null;
+    draw();
+  }
+  $("#n").addEventListener("input", (e) => { picked = null; grid = make(+e.target.value); draw(); });
+  $("#shuffle").addEventListener("click", turn);
+  $("#copy").addEventListener("click", async (e) => {
+    const b = e.target;
+    try { await navigator.clipboard.writeText(grid.map((r) => r.join("\t")).join("\n")); b.textContent = "Copied"; }
+    catch { b.textContent = "Couldn’t copy"; }
+    setTimeout(() => (b.textContent = "Copy numbers"), 1500);
+  });
+  grid = make(4);
+  draw();
+</script>
+</body>
+</html>
