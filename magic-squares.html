@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Magic squares</title>
-<meta name="description" content="Make a magic square of any size from 3 to 12.">
+<meta name="description" content="Make a magic square of any size from 3 to 20, with a 4 by 4 one from the Sagrada Família in Barcelona.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/700.css">
 <style>
@@ -25,7 +25,17 @@
   input[type="range"] { accent-color: var(--deep); }
   .layout { display: grid; gap: 2rem clamp(2rem, 5vw, 5rem); align-items: start; }
   @media (min-width: 58rem) { .layout { grid-template-columns: minmax(0, 38rem) minmax(0, 24rem); } }
-  #square { display: grid; gap: 3px; width: 100%; aspect-ratio: 1; font-variant-numeric: lining-nums tabular-nums; }
+  article { max-width: 65ch; }
+  article p + p { margin-top: 1.1rem; }
+  article h2 { margin-bottom: .6rem; }
+  .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem clamp(.75rem, 2vw, 1.5rem); max-width: 68rem; margin: 2.25rem 0 2.5rem; }
+  .photos figure:last-child { grid-column: 1 / -1; }
+  .photos img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+  figcaption { margin-top: .5rem; font-size: 1.0625rem; line-height: 1.4; }
+  @media (min-width: 46rem) { .photos { grid-template-columns: repeat(3, 1fr); } .photos figure:last-child { grid-column: auto; } }
+  #generator { margin: 3.5rem 0 1.5rem; padding-top: 2.5rem; border-top: 2px solid var(--sea); font-size: 2.25rem; }
+  .frame { overflow-x: auto; padding: 4px; margin: -4px; }
+  #square { display: grid; gap: var(--gap); width: 100%; min-width: var(--min); aspect-ratio: 1; font-variant-numeric: lining-nums tabular-nums; }
   #square button { display: grid; place-items: center; min-width: 0; padding: 0; border: 0; font-size: var(--size); line-height: 1; }
   #square button.lit { background: var(--buoy) !important; color: var(--ink) !important; font-weight: 700; }
   label { display: block; font-weight: 700; }
@@ -40,13 +50,40 @@
 <div class="top">
   <a href="index.html">Back to projects</a>
   <h1>Magic squares</h1>
-  <p>Every row, every column and both diagonals add up to the same number. Pick a size to make one.</p>
+  <p>Every row, every column and both diagonals add up to the same number.</p>
+  <p><a href="#generator">Skip to the generator</a></p>
 </div>
-<main class="layout">
-  <div id="square" role="group" aria-label="Magic square"></div>
+<main>
+  <article>
+    <p>When I was traveling in Spain I went to see the Sagrada Família in Barcelona, and I noticed a small grid of numbers on the side of it. It’s a magic square, and everything in it adds up to 33, which is the age Jesus is traditionally said to have been when he died.</p>
+    <p>Normally a 4x4 magic square uses the numbers 1 to 16 and adds up to 34. The sculptor, Josep Maria Subirachs, took a famous one from an <a href="https://en.wikipedia.org/wiki/Melencolia_I">engraving by Albrecht Dürer</a> and changed it to get 33, so 10 and 14 show up twice and 12 and 16 are missing. I thought this was really cool, so the 4x4 one below is the same as the one on the church.</p>
+    <p>I am also a huge LEGO fan, so of course I had to take a picture of the LEGO version too.</p>
+  </article>
+  <div class="photos">
+    <figure>
+      <img src="sagrada-familia.jpg" width="1200" height="1600" alt="The Sagrada Família seen from below, with cranes behind its towers, a blue sky and soap bubbles floating past.">
+      <figcaption>The Sagrada Família, with a few bubbles in the way.</figcaption>
+    </figure>
+    <figure>
+      <img src="sagrada-magic-square.jpg" width="480" height="640" alt="A 4 by 4 grid of numbers on a stone wall beside a carved figure. The rows are 1, 14, 14, 4; 11, 7, 6, 9; 8, 10, 10, 5; and 13, 2, 3, 15.">
+      <figcaption>The magic square on the Passion façade.</figcaption>
+    </figure>
+    <figure>
+      <img src="lego-sagrada-familia.jpg" width="1200" height="1507" alt="A large LEGO model of the Sagrada Família on a white table in a store, with a yellow LEGO crane on top.">
+      <figcaption>The LEGO one. It even has the crane.</figcaption>
+    </figure>
+  </div>
+  <article>
+    <h2>There’s one in London too</h2>
+    <p>One of the statues on the front of Haines House, a building in Bloomsbury, is <a href="https://londonremembers.com/memorials/magic-square">holding a magic square</a>. It has the same numbers as the one in Dürer’s engraving, so that one adds up to 34.</p>
+  </article>
+
+  <h2 id="generator">Make your own</h2>
+  <div class="layout">
+  <div class="frame"><div id="square" role="group" aria-label="Magic square"></div></div>
   <div class="panel">
     <label for="n">Size: <span id="n-text"></span></label>
-    <input type="range" id="n" min="3" max="12" value="4">
+    <input type="range" id="n" min="3" max="20" value="4">
     <div class="buttons">
       <button type="button" id="shuffle">Turn or flip it</button>
       <button type="button" id="copy">Copy numbers</button>
@@ -55,6 +92,7 @@
     <p id="sums" aria-live="polite"></p>
     <h2>How it’s made</h2>
     <p id="how"></p>
+  </div>
   </div>
 </main>
 <script>
@@ -72,14 +110,16 @@
     }
     return g;
   }
-  /* Sizes 4, 8, 12: count in order, then reverse the numbers on the diagonals of each 4 by 4 block */
+  /* Size 4: the square on the Sagrada Família. It adds up to 33, so it can't use 1 to 16 once each. */
+  const SAGRADA = [[1, 14, 14, 4], [11, 7, 6, 9], [8, 10, 10, 5], [13, 2, 3, 15]];
+  /* Sizes 8, 12, 16, 20: count in order, then reverse the numbers on the diagonals of each 4 by 4 block */
   function byFour(n) {
     return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => {
       const k = r * n + c + 1;
       return r % 4 === c % 4 || (r % 4) + (c % 4) === 3 ? n * n + 1 - k : k;
     }));
   }
-  /* Sizes 6, 10: build four odd squares, then swap some columns between top and bottom */
+  /* Sizes 6, 10, 14, 18: build four odd squares, then swap some columns between top and bottom */
   function byTwo(n) {
     const m = n / 2, k = (n - 2) / 4, a = odd(m), q = m * m;
     const g = Array.from({ length: n }, () => Array(n));
@@ -95,7 +135,7 @@
     }
     return g;
   }
-  const make = (n) => (n % 2 ? odd(n) : n % 4 ? byTwo(n) : byFour(n));
+  const make = (n) => (n === 4 ? SAGRADA.map((row) => [...row]) : n % 2 ? odd(n) : n % 4 ? byTwo(n) : byFour(n));
 
   let grid, picked = null;
   const mix = (t) => [238, 248, 250].map((v, i) => Math.round(v + ([112, 188, 206][i] - v) * t));
@@ -103,7 +143,9 @@
   function draw() {
     const n = grid.length, box = $("#square");
     box.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
-    box.style.setProperty("--size", `clamp(.7rem, ${(38 / n).toFixed(1)}vw, ${Math.min(3.5, 17 / n).toFixed(2)}rem)`);
+    box.style.setProperty("--gap", n > 12 ? "2px" : "3px");
+    box.style.setProperty("--min", `${n * 1.65}rem`); /* big squares scroll sideways on a phone */
+    box.style.setProperty("--size", `clamp(.8rem, ${(38 / n).toFixed(1)}vw, ${Math.min(3.5, 17 / n).toFixed(2)}rem)`);
     box.replaceChildren(...grid.flatMap((row, r) => row.map((v, c) => {
       const b = document.createElement("button"), t = (v - 1) / (n * n - 1);
       b.type = "button";
@@ -114,8 +156,9 @@
       return b;
     })));
     $("#n-text").textContent = `${n} by ${n}`;
-    $("#magic").textContent = (n * (n * n + 1)) / 2;
-    $("#how").textContent = n % 2 ? "Start with 1 in the middle of the top row. Keep moving up and to the right, wrapping around the edges. When a spot is taken, drop down one instead."
+    $("#magic").textContent = grid[0].reduce((a, b) => a + b, 0);
+    $("#how").textContent = n === 4 ? "This is the one from the Sagrada Família. Using 1 to 16 once each always gives 34, so 10 and 14 are repeated and 12 and 16 are left out to bring it down to 33."
+      : n % 2 ? "Start with 1 in the middle of the top row. Keep moving up and to the right, wrapping around the edges. When a spot is taken, drop down one instead."
       : n % 4 ? `Build four ${n / 2} by ${n / 2} magic squares, one per corner, then swap a few columns between the top and bottom halves to even out the totals.`
       : "Fill the grid in counting order. Then, in each 4 by 4 block, replace the numbers on both diagonals with their opposites, so the smallest trades with the largest.";
     light();
@@ -130,6 +173,7 @@
     if (!picked) { $("#sums").textContent = "Select any number to check its row and column."; return; }
     const total = (list) => list.reduce((a, b) => a + b, 0);
     const row = grid[picked[0]], col = grid.map((x) => x[picked[1]]);
+    if (n > 10) { $("#sums").textContent = `The ${n} numbers in this row add up to ${total(row)}, and the ${n} in this column add up to ${total(col)}.`; return; }
     $("#sums").textContent = `Row: ${row.join(" + ")} = ${total(row)}. Column: ${col.join(" + ")} = ${total(col)}.`;
   }
   function turn() {
