@@ -23,7 +23,8 @@
 
   /* One block per project. Copy a block to add another.
      image: a square picture such as "highlighter.png". Leave "" to use the drawing.
-     art:   which drawing to use: "lines", "square", "rotors", "sails" or "lighthouse".
+     art:   which drawing to use: "lines", "square", "rotors", "sails", "lighthouse" or "messages".
+     demo:  a live version to link to from the details.
      page:  a page the square opens, such as "hx-63.html". Without one, it opens the details. */
   const PROJECTS = [
     {
@@ -39,6 +40,18 @@
       title: "HX-63 cipher game",
       summary: "Play with a Cold War cipher machine, then crack its messages.",
       page: "hx-63.html", image: "", art: "rotors"
+    },
+    {
+      title: "Inbox “For you” tab",
+      summary: "A Handshake concept that sorts recruiter messages by topic.",
+      details: [
+        "This is a concept project I made to show how Handshake’s inbox could work better for students.",
+        "Students can get dozens of recruiter messages that don’t fit what they’re looking for. This tab lets you choose topics to show or hide, and tells you why each message matched.",
+        "You can ask for two topics at once, such as AI and healthcare. Everything else stays one click away, so you don’t lose a message if the filter gets it wrong.",
+        "It’s an unofficial prototype with made-up data, and I built it with AI tools. I’m not affiliated with Handshake."
+      ],
+      demo: "https://wklingner.github.io/handshake-inbox/",
+      link: "https://github.com/wklingner/handshake-inbox", image: "", art: "messages"
     },
     {
       title: "Magic squares",
@@ -98,6 +111,7 @@
   @media (min-width: 36rem) { .grid { grid-template-columns: repeat(2, 1fr); } }
   @media (min-width: 58rem) { .grid { grid-template-columns: repeat(3, 1fr); } }
   a.project { text-decoration: none; }
+  .about { grid-column: 1 / -1; max-width: 42rem; }
   .about h2 { font-size: 2.25rem; line-height: 1.15; }
   .about p { margin-top: .85rem; }
   .project { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -151,6 +165,7 @@
 <dialog id="details" aria-labelledby="d-title">
   <h2 id="d-title"></h2>
   <div id="d-text"></div>
+  <p id="d-demo"><a>Try the demo</a></p>
   <p id="d-link"><a>See the code</a></p>
   <button type="button" id="d-close">Close</button>
 </dialog>
@@ -203,6 +218,14 @@
         <rect x="162" y="138" width="76" height="10" fill="#fff"/><rect x="180" y="98" width="40" height="40" fill="#ffd04a"/><path d="M172 98Q200 62 228 98Z" fill="#fff"/>
         <path d="M0 342Q50 322 100 340T200 338T300 340T400 332V400H0Z" fill="#2f86a8"/><path d="M0 368Q60 350 120 366T240 364T400 362V400H0Z" fill="#8fcdd6"/>`);
     },
+    /* Messages at sea: the one you want floats, the rest stay under the surface */
+    messages() {
+      const envelope = (x, y, turn, fill, line) => `<g transform="translate(${x} ${y}) rotate(${turn})"><rect x="-46" y="-30" width="92" height="60" rx="5" fill="${fill}"/><path d="M-43 -26L0 8L43 -26" fill="none" stroke="${line}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+      return svg("#d9f0e3", `<path d="M196 42V152H112Q170 108 196 42Z" fill="#fff"/><path d="M208 66Q256 108 268 152H208Z" fill="#f2745a"/><path d="M202 36V166" stroke="#17456b" stroke-width="7" stroke-linecap="round"/>
+        <g transform="translate(202 204) rotate(-3) scale(1.75 1.45)"><rect x="-46" y="-30" width="92" height="60" rx="4" fill="#ffd04a"/><path d="M-43 -26L0 8L43 -26" fill="none" stroke="#17456b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></g>
+        <path d="M0 232Q50 212 100 230T200 228T300 230T400 222V400H0Z" fill="#2f86a8"/>
+        ${envelope(82, 296, -12, "#5ba5bf", "#2f86a8")}${envelope(208, 334, 7, "#5ba5bf", "#2f86a8")}${envelope(328, 290, 14, "#5ba5bf", "#2f86a8")}`);
+    },
     /* A fleet as a matrix: one row meets one column */
     sails() {
       let out = "";
@@ -239,6 +262,8 @@
     if (!p.page) b.addEventListener("click", () => {
       $("#d-title").textContent = p.title;
       $("#d-text").replaceChildren(...p.details.map((t) => Object.assign(document.createElement("p"), { textContent: t })));
+      $("#d-demo").hidden = !p.demo;
+      if (p.demo) $("#d-demo a").href = p.demo;
       $("#d-link").hidden = !p.link;
       if (p.link) $("#d-link a").href = p.link;
       dialog.showModal();
